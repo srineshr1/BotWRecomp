@@ -24,13 +24,13 @@ on:
 
 jobs:
   build:
-    # Two free runner pools in parallel: arm64 with Xcode 27 (what the port targets) and, as a
-    # fallback in case the arm64 pool is starved, an Intel runner with Xcode 26. Whichever finishes
+    # Two free runner pools in parallel: arm64 (macos-26, the mainstream image) and, as a
+    # fallback in case the arm64 pool is starved, an Intel runner (macos-26-intel). Whichever finishes
     # gives an identical unsigned IPA.
     strategy:
       fail-fast: false
       matrix:
-        os: [xcode-27, macos-26-intel]
+        os: [macos-26, macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 355
     steps:
