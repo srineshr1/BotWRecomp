@@ -18,7 +18,8 @@ workflows:
           xcodebuild -version
           xcodebuild -showsdks | grep -i iphoneos || true
           sw_vers; uname -m; df -h /
-          brew install cmake ninja boost glm uv
+          # No Homebrew here: it tries to upgrade cmake/readline from source and ftp.gnu.org times out.
+          bash ci/install-tools.sh
       - name: Fetch U-King.rpx and verify SHA-256
         script: |
           mkdir -p game/code
