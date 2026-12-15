@@ -24,7 +24,14 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    # Two free runner pools in parallel: arm64 with Xcode 27 (what the port targets) and, as a
+    # fallback in case the arm64 pool is starved, an Intel runner with Xcode 26. Whichever finishes
+    # gives an identical unsigned IPA.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [xcode-27, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 355
     steps:
       - name: Show runner info
@@ -41,7 +48,16 @@ jobs:
           xcodebuild -showsdks | grep -i iphoneos || true
 
       - name: Install build tools (Homebrew)
-        run: brew install cmake ninja boost glm uv
+        run: |
+          brew install cmake ninja boost glm uv
+          # ios/CMakeLists.txt looks for boost/glm under /opt/homebrew (Apple Silicon prefix);
+          # on Intel runners Homebrew lives in /usr/local, so bridge the paths.
+          BREW="$(brew --prefix)"
+          if [ "$BREW" != "/opt/homebrew" ]; then
+            sudo mkdir -p /opt/homebrew/opt
+            sudo ln -sfn "$BREW/opt/boost" /opt/homebrew/opt/boost
+            sudo ln -sfn "$BREW/opt/glm" /opt/homebrew/opt/glm
+          fi
 
       - name: Fetch U-King.rpx and verify SHA-256
         run: |
@@ -55,8 +71,8 @@ jobs:
           path: |
             generated
             ios-deps
-          key: botw-${{ hashFiles('ios/scripts/build_deps.sh', 'cafe/**', 'tools/recompile.py') }}-${{ github.run_id }}
-          restore-keys: botw-
+          key: botw-${{ matrix.os }}-${{ hashFiles('ios/scripts/build_deps.sh', 'cafe/**', 'tools/recompile.py') }}-${{ github.run_id }}
+          restore-keys: botw-${{ matrix.os }}-
 
       - name: 1/3 Recompile U-King.rpx to C++
         run: uv run python -I tools/recompile.py game/code/U-King.rpx generated
@@ -88,6 +104,6 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BotWRecomp-unsigned-ipa
+          name: BotWRecomp-unsigned-ipa-${{ matrix.os }}
           path: BotWRecomp-unsigned.ipa
           compression-level: 0
