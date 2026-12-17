@@ -9,6 +9,12 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE RelWithDebInfo)
 endif()
 
+# Ittiam ih264d software H.264 decoder (vendored, used by the "h264" HLE library).
+add_subdirectory(${CMAKE_SOURCE_DIR}/runtime/ih264d ${CMAKE_BINARY_DIR}/ih264d EXCLUDE_FROM_ALL)
+if(CMAKE_OSX_ARCHITECTURES MATCHES "arm64")
+  target_compile_options(ih264d PRIVATE -O2 -w)
+endif()
+
 # Recompiled guest code (tools/recompile.py writes generated/).
 file(GLOB GUEST_SOURCES CONFIGURE_DEPENDS
   ${CMAKE_SOURCE_DIR}/generated/fn_*.cpp
@@ -54,7 +60,7 @@ target_compile_options(BotWRecomp PRIVATE -Wall -Wno-unused-function -Wno-unused
   $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
 find_package(SDL3 REQUIRED CONFIG)
 find_package(fmt REQUIRED)
-target_link_libraries(BotWRecomp PRIVATE z SDL3::SDL3 fmt::fmt
+target_link_libraries(BotWRecomp PRIVATE z SDL3::SDL3 fmt::fmt ih264d
   /opt/homebrew/opt/openssl@3/lib/libcrypto.dylib /opt/homebrew/opt/zstd/lib/libzstd.dylib
   "-framework Metal" "-framework QuartzCore" "-framework Foundation" "-framework AppKit" "-framework MetalFX"
   "-framework CoreGraphics" "-framework ImageIO" "-framework UniformTypeIdentifiers" "-framework VideoToolbox" "-framework CoreMedia" "-framework CoreVideo")

@@ -39,6 +39,12 @@ find_package(zstd REQUIRED CONFIG PATHS ${DEPS}/lib/cmake/zstd NO_DEFAULT_PATH)
 # A14 == M1 ISA (armv8.5-a), so the guest code is compiled for the same features as on macOS.
 set(BOTW_CPU -mcpu=apple-a14)
 
+# ---- Ittiam ih264d software H.264 decoder (vendored, used by the "h264" HLE library) --------
+add_subdirectory(${ROOT}/runtime/ih264d ${CMAKE_BINARY_DIR}/ih264d EXCLUDE_FROM_ALL)
+if(CMAKE_OSX_ARCHITECTURES MATCHES "arm64")
+  target_compile_options(ih264d PRIVATE -O2 -w)
+endif()
+
 # ---- recompiled guest code (same flags as the macOS build) ----------------------------------
 file(GLOB GUEST_SOURCES CONFIGURE_DEPENDS
   ${ROOT}/generated/fn_*.cpp ${ROOT}/generated/big_*.cpp ${ROOT}/generated/huge_*.cpp
@@ -92,7 +98,7 @@ target_include_directories(BotWRecomp PRIVATE ${ROOT}/runtime/include ${ROOT}/ru
 )
 target_compile_options(BotWRecomp PRIVATE -Wall -Wno-unused-function -Wno-unused-variable -fwrapv ${BOTW_CPU}
   $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
-target_link_libraries(BotWRecomp PRIVATE z SDL3::SDL3-static fmt::fmt zstd::libzstd_static
+target_link_libraries(BotWRecomp PRIVATE z SDL3::SDL3-static fmt::fmt zstd::libzstd_static ih264d
   "-framework Metal" "-framework QuartzCore" "-framework Foundation" "-framework UIKit"
   "-framework CoreGraphics" "-framework ImageIO" "-framework UniformTypeIdentifiers" "-framework VideoToolbox"
   "-framework CoreMedia" "-framework CoreVideo" "-framework GameController" "-framework AVFoundation"
